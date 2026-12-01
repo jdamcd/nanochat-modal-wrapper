@@ -1,0 +1,9 @@
+[project]
+name = "nanochat-modal-wrapper"
+version = "0.1.0"
+description = "Run the nanochat training pipeline on Modal GPUs"
+requires-python = ">=3.10"
+dependencies = ["modal==1.6.4"]
+
+[tool.ruff]
+line-length = 100
