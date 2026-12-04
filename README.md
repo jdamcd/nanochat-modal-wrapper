@@ -45,6 +45,9 @@ modal run nanochat_modal.py::chat --tag d12 --prompt "Why is the sky blue?"
 GPU=H100:8 modal run --detach nanochat_modal.py::pretrain --depth 24 \
   --extra="--target-param-data-ratio=8 --device-batch-size=16 --fp8"
 GPU=H100:8 modal run --detach nanochat_modal.py::sft --tag d24
+
+# Optional: RL on GSM8K, about 3 hours on 8×H100. Use the result with --source rl
+TIMEOUT_HOURS=4 GPU=H100:8 modal run --detach nanochat_modal.py::rl --tag d24
 ```
 
 To evaluate a model without retraining it: `modal run --detach nanochat_modal.py::chat_eval --tag d24 --tasks "GSM8K|HumanEval"`.
@@ -56,7 +59,7 @@ Pass any other `base_train` or `chat_sft` flag through `--extra="..."`. Use the 
 ```sh
 modal app logs nanochat -f # Follow a --detach run, or reattach if your terminal drops
 modal volume ls nanochat base_checkpoints/d12
-modal volume get nanochat logs/base_d12.log # Every pretrain, sft, and chat_eval run also logs to the volume
+modal volume get nanochat logs/base_d12.log # Every training and eval run also logs to the volume
 modal shell nanochat_modal.py::chat # A GPU container with the volume mounted, e.g. for python -m scripts.chat_cli (bills for as long as the shell is open)
 ```
 

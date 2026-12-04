@@ -19,6 +19,7 @@ the Modal Volume "nanochat", so each step picks up where the last left off.
 
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -215,6 +216,24 @@ def sft(tag: str, output_tag: str = "", evaluate: bool = True, extra: str = ""):
 
 
 @app.function(gpu=GPU, timeout=TIMEOUT)
+def rl(tag: str, evaluate: bool = True, extra: str = ""):
+    """Train chat model --tag on GSM8K by reinforcement learning, replacing any earlier RL model.
+
+    --extra passes flags to chat_rl. The GPU count must divide 16.
+    """
+    # nanochat loads the highest step, so a leftover checkpoint could be used instead.
+    ckpt_dir = Path(VOLUME_DIR, "chatrl_checkpoints", tag)
+    if ckpt_dir.exists():
+        shutil.rmtree(ckpt_dir)
+    log = log_path(f"rl_{tag}")
+    log.unlink(missing_ok=True)
+    torchrun("scripts.chat_rl", [f"--model-tag={tag}", *shlex.split(extra)], log=log)
+    if evaluate:
+        args = ["--source=rl", f"--model-tag={tag}", "--task-name=GSM8K"]
+        torchrun("scripts.chat_eval", args, log=log)
+
+
+@app.function(gpu=GPU, timeout=TIMEOUT)
 def chat_eval(tag: str, tasks: str = "", source: str = "sft"):
     """Evaluate a chat model.
 
@@ -251,7 +270,7 @@ def download_model(tag: str, source: str = "sft", dest: str = ""):
     to chat with the model locally.
     """
     dest_dir = Path(dest).expanduser() if dest else Path(__file__).resolve().parent / "models"
-    dirs = {"base": "base_checkpoints", "sft": "chatsft_checkpoints"}
+    dirs = {"base": "base_checkpoints", "sft": "chatsft_checkpoints", "rl": "chatrl_checkpoints"}
     if source not in dirs:
         sys.exit(f"--source must be one of: {', '.join(dirs)}")
     ckpt_dir = f"{dirs[source]}/{tag}"
